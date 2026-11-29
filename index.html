@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Risiko Kredit & Siklus Fed 2026</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js 4.4.3 via jsDelivr -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- ══════════════════════════════════════════════════════════════
+       HEADER
+  ══════════════════════════════════════════════════════════════════ -->
+  <header class="bg-indigo-900 text-white px-6 py-5 shadow-lg">
+    <div class="max-w-screen-xl mx-auto">
+      <h1 class="text-2xl font-bold tracking-tight">
+        Siklus Suku Bunga Fed, Tekanan Kredit Rumah Tangga, &amp; Saham Bank AS (2026)
+      </h1>
+      <p class="mt-1 text-indigo-200 text-sm">
+        Dashboard interaktif untuk Chief Risk Officer &amp; Head of Treasury &nbsp;|&nbsp;
+        Data: FRED (Fed Reserve), NY Fed Consumer Credit Panel, Yahoo Finance
+      </p>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       DISCLAIMER GLOBAL
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="max-w-screen-xl mx-auto px-6 mt-5">
+    <div class="bg-amber-50 border border-amber-300 rounded-lg px-4 py-3 text-sm text-amber-900 leading-relaxed" role="alert">
+      <strong>&#9888; Peringatan Penting:</strong>
+      Semua hubungan yang ditampilkan bersifat <em>korelasi</em>, bukan kausalitas.
+      Tekanan kredit bereaksi terhadap suku bunga dengan <em>jeda waktu</em> dan dipengaruhi
+      oleh faktor lain (pengangguran, inflasi, pendapatan) yang tidak dikontrol di sini.
+      Jumlah peristiwa FOMC sangat sedikit sehingga tidak mendukung kesimpulan statistik.
+      <strong>Tidak ada saran investasi atau prediksi harga dalam dashboard ini.</strong>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       FILTER BAR
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-5">
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-5 py-4">
+      <h2 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3">Filter &amp; Pengaturan</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <!-- Date range start -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="dateStart">Tanggal Mulai</label>
+          <input type="date" id="dateStart" class="filter-input w-full" />
+        </div>
+
+        <!-- Date range end -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="dateEnd">Tanggal Akhir</label>
+          <input type="date" id="dateEnd" class="filter-input w-full" />
+        </div>
+
+        <!-- Loan type selector (FRED delinquency) -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="loanType">
+            Jenis Pinjaman (Tunggakan Bank/FRED)
+          </label>
+          <select id="loanType" class="filter-input w-full">
+            <option value="consumer_loans">Kredit Konsumen (DRCLACBS)</option>
+            <option value="mortgage">KPR Rumah Tinggal (DRSFRMACBS)</option>
+            <option value="credit_card">Kartu Kredit (DRCCLACBS)</option>
+            <option value="auto" disabled>Otomotif (DRCAACBS) &#8211; tidak tersedia</option>
+            <option value="student" disabled>Mahasiswa &#8211; tidak tersedia</option>
+          </select>
+        </div>
+
+        <!-- Fed event selector -->
+        <div>
+          <label class="block text-xs font-medium text-slate-600 mb-1" for="fedEvent">Peristiwa FOMC (Event Window)</label>
+          <select id="fedEvent" class="filter-input w-full">
+            <option value="">&#8211; Pilih peristiwa FOMC &#8211;</option>
+            <!-- Populated by script.js -->
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Event window toggle -->
+      <div class="mt-3 flex flex-wrap gap-3 items-center">
+        <span class="text-xs font-medium text-slate-600">Jendela Peristiwa:</span>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="radio" name="eventWindow" value="5" class="accent-indigo-600" /> &#177;5 hari perdagangan
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="radio" name="eventWindow" value="10" class="accent-indigo-600" checked /> &#177;10 hari perdagangan
+        </label>
+        <button id="applyFilters"
+          class="ml-auto bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-1.5 rounded-lg transition">
+          Terapkan Filter
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       KPI CARDS
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-5">
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4">
+
+      <!-- KPI 1: Fed target range -->
+      <div class="kpi-card border-l-4 border-indigo-500">
+        <p class="kpi-label">Target Fed Funds Rate</p>
+        <p class="kpi-value" id="kpi-fed">&#8211;</p>
+        <p class="kpi-sub" id="kpi-fed-date"></p>
+        <p class="kpi-source">Sumber: FRED &middot; DFEDTARU</p>
+      </div>
+
+      <!-- KPI 2: 10Y yield -->
+      <div class="kpi-card border-l-4 border-teal-400">
+        <p class="kpi-label">Imbal Hasil Treasury 10 Tahun</p>
+        <p class="kpi-value" id="kpi-dgs10">&#8211;</p>
+        <p class="kpi-sub" id="kpi-dgs10-date"></p>
+        <p class="kpi-source">Sumber: FRED &middot; DGS10</p>
+      </div>
+
+      <!-- KPI 3: 30Y mortgage rate -->
+      <div class="kpi-card border-l-4 border-cyan-500">
+        <p class="kpi-label">Suku Bunga KPR 30 Tahun</p>
+        <p class="kpi-value" id="kpi-mort30">&#8211;</p>
+        <p class="kpi-sub" id="kpi-mort30-date"></p>
+        <p class="kpi-source">Sumber: FRED &middot; MORTGAGE30US</p>
+      </div>
+
+      <!-- KPI 4: Bank delinquency (FRED) -->
+      <div class="kpi-card border-l-4 border-teal-500">
+        <p class="kpi-label">Tunggakan Bank Komersial <span class="block text-indigo-500 font-semibold text-xs">(FRED, &ge;30 hari)</span></p>
+        <p class="kpi-value" id="kpi-fred-delinq">&#8211;</p>
+        <p class="kpi-sub" id="kpi-fred-delinq-period"></p>
+        <p class="kpi-source" id="kpi-fred-delinq-source">Sumber: FRED</p>
+      </div>
+
+      <!-- KPI 5: NY Fed delinquency (ALL) -->
+      <div class="kpi-card border-l-4 border-violet-500">
+        <p class="kpi-label">Tunggakan Rumah Tangga &ndash; Semua <span class="block text-violet-500 font-semibold text-xs">(NY Fed, &ge;90 hari)</span></p>
+        <p class="kpi-value" id="kpi-nyfed-all">&#8211;</p>
+        <p class="kpi-sub" id="kpi-nyfed-period"></p>
+        <p class="kpi-source">Sumber: NY Fed &middot; CCP/Equifax</p>
+      </div>
+
+      <!-- KPI 6: NY Fed CC delinquency -->
+      <div class="kpi-card border-l-4 border-violet-300">
+        <p class="kpi-label">Tunggakan Kartu Kredit RT <span class="block text-violet-400 font-semibold text-xs">(NY Fed, &ge;90 hari)</span></p>
+        <p class="kpi-value" id="kpi-nyfed-cc">&#8211;</p>
+        <p class="kpi-sub" id="kpi-nyfed-cc-period"></p>
+        <p class="kpi-source">Sumber: NY Fed &middot; CCP/Equifax</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       WARNING: FRED vs NY Fed not comparable
+  ══════════════════════════════════════════════════════════════════ -->
+  <div class="max-w-screen-xl mx-auto px-6 mt-4">
+    <div class="bg-orange-50 border border-orange-300 rounded-lg px-4 py-3 text-sm text-orange-900" role="alert">
+      <strong>&#9888; Peringatan: Dua Sumber Berbeda &#8212; JANGAN Dibandingkan Langsung</strong><br/>
+      <strong>Data FRED</strong> (Bagian A) = tingkat keterlambatan &ge;30 hari di <em>neraca bank komersial</em> yang dilaporkan ke Federal Reserve.<br/>
+      <strong>Data NY Fed</strong> (Bagian B) = tingkat keterlambatan &ge;90 hari berdasarkan <em>laporan biro kredit rumah tangga</em> (Consumer Credit Panel / Equifax).<br/>
+      Ambang delinquency, populasi, dan metodologi berbeda. Angka keduanya <strong>tidak dapat dibandingkan, dijumlahkan, atau dirata-ratakan</strong>.
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CHART 1: Fed Rate + 10Y yield (30Y not available)
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">Suku Bunga: Target Fed, Imbal Hasil 10 Tahun &amp; KPR 30 Tahun</h2>
+          <p class="chart-subtitle">
+            Target Fed Funds Rate – Batas Atas (DFEDTARU) &middot;
+            Imbal Hasil Treasury 10 Tahun (DGS10) &middot;
+            Suku Bunga KPR 30 Tahun (MORTGAGE30US) &middot;
+            Garis vertikal oranye = tanggal perubahan suku bunga Fed
+          </p>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chartRates"></canvas>
+      </div>
+      <p class="text-xs text-slate-400 mt-2 italic">
+        Sumber: FRED (DFEDTARU harian; DGS10 harian – 56 hari libur dikecualikan; MORTGAGE30US mingguan). Semua hubungan bersifat korelasi.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CREDIT STRESS SECTION A: FRED / Commercial Banks
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">
+            (A) Tunggakan di Bank Komersial
+            <span class="text-teal-600">(The Fed / FRED)</span>
+          </h2>
+          <p class="chart-subtitle">
+            Tingkat keterlambatan pembayaran pinjaman (&ge;30 hari) di bank komersial AS &middot;
+            Sumber: FRED &middot; Frekuensi: Kuartalan &middot;
+            Ukuran: % pinjaman beredar &middot;
+            Periode terakhir: <span id="fredLastPeriod">&#8211;</span>
+          </p>
+          <p class="text-xs text-orange-700 font-medium mt-1">
+            &#9888; Data ini adalah <em>neraca bank komersial</em> (ambang &ge;30 hari) &mdash; BERBEDA dengan data NY Fed di bawah (ambang &ge;90 hari, basis biro kredit). Jangan dibandingkan.
+          </p>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="chartFredDelinq"></canvas>
+      </div>
+      <p class="text-xs text-slate-400 mt-2 italic">
+        Sumber: FRED (DRCLACBS = Kredit Konsumen; DRSFRMACBS = KPR; DRCCLACBS = Kartu Kredit).
+        Auto (DRCAACBS) &amp; Student loan tidak tersedia. Charge-off rates tidak tersedia.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CREDIT STRESS SECTION B: NY Fed
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6">
+    <div class="chart-card border-l-4 border-violet-400">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">
+            (B) Tunggakan Utang Rumah Tangga
+            <span class="text-violet-600">(NY Fed / Consumer Credit Panel)</span>
+          </h2>
+          <p class="chart-subtitle">
+            Persentase saldo utang yang menunggak &ge;90 hari, per jenis kredit &middot;
+            Sumber: NY Fed Consumer Credit Panel / Equifax &middot;
+            Frekuensi: Kuartalan &middot;
+            Periode terakhir: <span id="nyfedLastPeriod">&#8211;</span>
+          </p>
+          <p class="text-xs text-orange-700 font-medium mt-1">
+            &#9888; Data ini adalah <em>laporan biro kredit rumah tangga</em> (ambang &ge;90 hari) &mdash; BERBEDA dengan data FRED di atas (ambang &ge;30 hari, basis neraca bank). Jangan dibandingkan.
+          </p>
+        </div>
+      </div>
+      <!-- NY Fed loan type filter -->
+      <div class="flex flex-wrap gap-2 mt-3 mb-4 items-center">
+        <span class="text-xs font-medium text-slate-600">Tampilkan jenis kredit:</span>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="all" checked /> Semua (ALL)
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="mortgage" checked /> KPR (Mortgage)
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="auto" checked /> Otomotif (Auto)
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="credit_card" checked /> Kartu Kredit (CC)
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="student_loan" checked /> Pinjaman Mahasiswa
+        </label>
+        <label class="flex items-center gap-1 text-xs cursor-pointer">
+          <input type="checkbox" class="nyfed-cb accent-violet-600" value="heloc" /> HELOC
+        </label>
+      </div>
+      <div class="chart-container">
+        <canvas id="chartNyfedDelinq"></canvas>
+      </div>
+      <p class="text-xs text-slate-400 mt-2 italic">
+        Sumber: NY Fed Consumer Credit Panel / Equifax, HHD_C_Report_2026Q3.xlsx, Lembar "Page 12 Data".
+        Ukuran: % saldo 90+ hari menunggak. Jenis HELOC tersedia tetapi disembunyikan secara default.
+        Target Fed Rate ditampilkan sebagai overlay (sumbu kanan).
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       CHART 3: Event Window — Stock Reaction
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <h2 class="chart-title">Reaksi Harga Saham Terhadap Peristiwa FOMC (Event Window)</h2>
+          <p class="chart-subtitle">
+            Perubahan kumulatif % saham bank &amp; S&amp;P 500 di sekitar peristiwa FOMC yang dipilih &middot;
+            Diindeks ke 100 pada tanggal peristiwa &middot;
+            Pilih peristiwa FOMC dan jendela waktu di panel filter atas
+          </p>
+        </div>
+      </div>
+      <div id="eventWindowNote" class="bg-slate-100 rounded-lg px-4 py-3 text-sm text-slate-600 mb-4 hidden"></div>
+      <div class="chart-container">
+        <canvas id="chartEventWindow"></canvas>
+      </div>
+      <p class="text-xs text-slate-400 mt-2 italic">
+        Sumber: Yahoo Finance (BAC, C, JPM, WFC, ^GSPC). Semua hubungan bersifat korelasi.
+        Harga saham dipengaruhi banyak faktor selain kebijakan Fed.
+      </p>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       TABLE: % Change per Fed event
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6">
+    <div class="chart-card">
+      <h2 class="chart-title mb-4">Tabel Perubahan % Harga Saham per Peristiwa FOMC</h2>
+      <p class="text-xs text-slate-500 mb-3">
+        Perubahan harga penutupan dari <em>n</em> hari sebelum hingga <em>n</em> hari sesudah
+        tanggal peristiwa FOMC (jendela yang dipilih). Angka negatif = turun.
+        Semua hubungan bersifat korelasi.
+      </p>
+      <div class="overflow-x-auto">
+        <table id="eventTable" class="w-full text-sm border-collapse">
+          <thead>
+            <tr class="bg-indigo-50 text-indigo-900">
+              <th class="table-th">Tanggal FOMC</th>
+              <th class="table-th">Perubahan (bps)</th>
+              <th class="table-th">Arah</th>
+              <th class="table-th">S&amp;P 500 (%)</th>
+              <th class="table-th">BAC (%)</th>
+              <th class="table-th">C (%)</th>
+              <th class="table-th">JPM (%)</th>
+              <th class="table-th">WFC (%)</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody">
+            <tr>
+              <td colspan="8" class="text-center py-6 text-slate-400 italic">
+                Pilih peristiwa FOMC di panel filter untuk melihat tabel, atau biarkan kosong untuk melihat semua peristiwa.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       DATA SOURCES FOOTER
+  ══════════════════════════════════════════════════════════════════ -->
+  <section class="max-w-screen-xl mx-auto px-6 mt-6 mb-10">
+    <div class="chart-card">
+      <h2 class="chart-title mb-4">Sumber Data &amp; Tanggal Pembaruan</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+
+        <div class="source-block">
+          <p class="font-semibold text-indigo-700">FRED &#8211; Target Fed Funds Rate Upper Bound (DFEDTARU)</p>
+          <p class="text-slate-600">Frekuensi: Harian &middot; Rentang: 2021-11-21 s.d. 2026-11-21</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/DFEDTARU</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-teal-700">FRED &#8211; Market Yield on 10-Year Treasury (DGS10)</p>
+          <p class="text-slate-600">Frekuensi: Harian &middot; Rentang: 2021-11-19 s.d. 2026-11-19</p>
+          <p class="text-slate-500">56 hari tanpa nilai dikecualikan (hari libur / pasar tutup)</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/DGS10</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-cyan-700">FRED &#8211; 30-Year Fixed Rate Mortgage Average (MORTGAGE30US)</p>
+          <p class="text-slate-600">Frekuensi: Mingguan &middot; Rentang: 1971-04-02 s.d. 2026-11-19</p>
+          <p class="text-slate-500">Ukuran: rata-rata suku bunga KPR 30 tahun tetap (%)</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/MORTGAGE30US</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-teal-700">FRED &#8211; Delinquency Rate on Consumer Loans (DRCLACBS)</p>
+          <p class="text-slate-600">Frekuensi: Kuartalan &middot; Rentang: Q1 1987 s.d. Q2 2026</p>
+          <p class="text-slate-500">Ukuran: % pinjaman beredar, ambang &ge;30 hari</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/DRCLACBS</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-teal-700">FRED &#8211; Delinquency Rate on Single-Family Residential Mortgages (DRSFRMACBS)</p>
+          <p class="text-slate-600">Frekuensi: Kuartalan &middot; Rentang: Q1 1991 s.d. Q2 2026</p>
+          <p class="text-slate-500">Ukuran: % pinjaman beredar, ambang &ge;30 hari</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/DRSFRMACBS</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-teal-700">FRED &#8211; Delinquency Rate on Credit Card Loans (DRCCLACBS)</p>
+          <p class="text-slate-600">Frekuensi: Kuartalan &middot; Rentang: Q1 1991 s.d. Q2 2026</p>
+          <p class="text-slate-500">Ukuran: % pinjaman beredar, ambang &ge;30 hari</p>
+          <p class="text-slate-400 text-xs">fred.stlouisfed.org/series/DRCCLACBS</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-violet-700">NY Fed &#8211; Household Debt &amp; Credit Report (CCP/Equifax)</p>
+          <p class="text-slate-600">File: HHD_C_Report_2026Q3.xlsx, Lembar: "Page 12 Data"</p>
+          <p class="text-slate-600">Frekuensi: Kuartalan &middot; Rentang: Q1 2003 s.d. <strong>Q3 2026</strong></p>
+          <p class="text-slate-500">Ukuran: % saldo 90+ hari menunggak per jenis kredit</p>
+          <p class="text-slate-400 text-xs">newyorkfed.org/microeconomics/hhdc</p>
+        </div>
+
+        <div class="source-block">
+          <p class="font-semibold text-indigo-700">Yahoo Finance &#8211; Harga Saham Harian (Adjusted Close)</p>
+          <p class="text-slate-600">Ticker: BAC, C, JPM, WFC, ^GSPC &middot; Frekuensi: Harian</p>
+          <p class="text-slate-500">Rentang: 2022-01-03 s.d. 2026-11-20</p>
+          <p class="text-slate-400 text-xs">finance.yahoo.com</p>
+        </div>
+
+      </div>
+
+      <!-- FOMC Context Annotation -->
+      <div class="mt-5 bg-indigo-50 border border-indigo-200 rounded-lg px-4 py-3 text-sm text-indigo-900">
+        <strong>Konteks FOMC 2026 (anotasi, bukan data):</strong>
+        Fed menaikkan target range +25 bps menjadi 3,75&#8211;4,00% pada <strong>16 Sep 2026</strong>
+        (tercermin dalam data sebagai perubahan pada 17 Sep 2026 dalam DFEDTARU).
+        Pertemuan 28 Okt 2026: ditahan (suara 10&#8211;2).
+        Pertemuan berikutnya: 8&#8211;9 Des 2026 (belum diputuskan).
+      </div>
+
+      <!-- Still missing note -->
+      <div class="mt-4 bg-slate-50 border border-slate-200 rounded-lg px-4 py-3 text-sm text-slate-600">
+        <strong>Data yang masih belum tersedia di folder ini:</strong>
+        DRCAACBS (delinquency pinjaman otomotif FRED),
+        charge-off rates (CORCACBS, COCLACBS, dll.),
+        dan delinquency pinjaman mahasiswa FRED.
+      </div>
+    </div>
+  </section>
+
+  <!-- Script -->
+  <script src="script.js"></script>
+</body>
+</html>

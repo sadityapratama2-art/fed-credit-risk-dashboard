@@ -1,0 +1,190 @@
+/* ============================================================
+   style.css  –  Dashboard Risiko Kredit & Siklus Fed 2026
+   Palette: Indigo / Teal
+   ============================================================ */
+
+/* ── Base ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #1e293b;      /* slate-800 */
+  background: #f8fafc; /* slate-50  */
+}
+
+/* ── Filter inputs ──────────────────────────────────────────── */
+.filter-input {
+  display: block;
+  width: 100%;
+  border: 1px solid #cbd5e1;  /* slate-300 */
+  border-radius: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  color: #334155;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.filter-input:focus {
+  border-color: #6366f1; /* indigo-500 */
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+.filter-input:disabled,
+.filter-input option:disabled {
+  color: #94a3b8;
+  background: #f1f5f9;
+  cursor: not-allowed;
+}
+
+/* ── KPI Cards ──────────────────────────────────────────────── */
+.kpi-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 0 1px rgba(0,0,0,0.04);
+  min-height: 7rem;
+}
+.kpi-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b; /* slate-500 */
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  margin-bottom: 0.25rem;
+}
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.1;
+}
+.kpi-sub {
+  font-size: 0.7rem;
+  color: #94a3b8; /* slate-400 */
+  margin-top: 0.1rem;
+}
+.kpi-source {
+  font-size: 0.65rem;
+  color: #cbd5e1;
+  margin-top: 0.4rem;
+}
+
+/* ── Chart cards ────────────────────────────────────────────── */
+.chart-card {
+  background: #ffffff;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07), 0 0 1px rgba(0,0,0,0.04);
+  border: 1px solid #e2e8f0; /* slate-200 */
+}
+.chart-header {
+  margin-bottom: 0.75rem;
+}
+.chart-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+.chart-subtitle {
+  font-size: 0.75rem;
+  color: #64748b;
+  margin-top: 0.1rem;
+  line-height: 1.5;
+}
+
+/* ── Chart container height (adjust here to resize all charts) ── */
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 320px; /* desktop default */
+}
+
+@media (max-width: 768px) {
+  .chart-container {
+    height: 240px;
+  }
+}
+
+/* ── Table ──────────────────────────────────────────────────── */
+.table-th {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  border-bottom: 2px solid #c7d2fe; /* indigo-200 */
+  white-space: nowrap;
+}
+#eventTable tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+#eventTable tbody tr:hover {
+  background: #eef2ff; /* indigo-50 */
+}
+#eventTable tbody td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.8rem;
+  color: #334155;
+  white-space: nowrap;
+}
+
+/* Positive / negative coloring for % changes */
+.pct-pos { color: #16a34a; font-weight: 600; } /* green-600 */
+.pct-neg { color: #dc2626; font-weight: 600; } /* red-600   */
+.pct-zero { color: #94a3b8; }
+
+/* Direction badge */
+.badge-up {
+  display: inline-block;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 9999px;
+  letter-spacing: 0.05em;
+}
+.badge-down {
+  display: inline-block;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 9999px;
+  letter-spacing: 0.05em;
+}
+
+/* ── Source blocks (footer) ─────────────────────────────────── */
+.source-block {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+  line-height: 1.5;
+}
+
+/* ── Loading overlay ────────────────────────────────────────── */
+#loadingOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(248, 250, 252, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  font-size: 1.1rem;
+  color: #6366f1;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* ── Scrollbar (webkit) ─────────────────────────────────────── */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
